@@ -1,0 +1,5 @@
+librosa
+numpy
+faster-whisper
+matplotlib
+yt_dlp
