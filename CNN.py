@@ -25,20 +25,23 @@ class CNN(nn.Module):
 
 
 X = np.load("training_data.npy").astype(np.float32)
-cnn = CNN(c_in=X.shape[1])
 Y = np.load("y.npy").astype(np.float32)
 
-Xt = torch.tensor(X, device="mps")
-Yt = torch.tensor(Y,device="mps")
+# z-normalisering: X per kanal och video, Y per video
+X = (X - X.mean(2, keepdims=True)) / (X.std(2, keepdims=True) + 1e-8)
+Yz = (Y - Y.mean(1, keepdims=True)) / (Y.std(1, keepdims=True) + 1e-8)
 
-def train(idx,):
+Xt = torch.tensor(X, device="mps")
+Yt = torch.tensor(Yz, device="mps")
+
+def train(idx):
     EPOCHS = 60
-    cnn = CNN(c_in=X.shape[1])
-    opt = torch.optim.Adam(cnn.parameters, lr=1e-3, weight_decay=12-4)
+    cnn = CNN(c_in=X.shape[1]).to("mps")
+    opt = torch.optim.Adam(cnn.parameters(), lr=1e-3, weight_decay=1e-4)
     for _ in range(EPOCHS):
         cnn.train()
         for b in np.array_split(np.random.permutation(idx),len(idx)//8):
-            loss = F.mse_loss(cnn(Xt[b],Yt[b]))
+            loss = F.mse_loss(cnn(Xt[b]), Yt[b])
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -47,10 +50,11 @@ def train(idx,):
 
 scores = {"slump": [], "prior": [], "CNN": []}
 for tr, te in KFold(5,shuffle=True, random_state=0).split(X):
+    model = train(tr)
     with torch.no_grad():
-        pred = train(tr)(Xt[te]).cpu().numpy()
+        pred = model(Xt[te]).cpu().numpy()
     scores["CNN"].append(ndcg_score(Y[te],pred,k=10))
-    scores["prior"].append(ndcg_score(Y[te], np.tile(Y[tr].mean(0),(len(te),1),k=10)))
+    scores["prior"].append(ndcg_score(Y[te], np.tile(Y[tr].mean(0),(len(te),1)),k=10))
     scores["slump"].append(ndcg_score(Y[te], np.random.rand(len(te),100),k=10))
 
 
