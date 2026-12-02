@@ -60,8 +60,8 @@ def build_input() -> np.ndarray:
         rms_db = librosa.amplitude_to_db(rms, ref=np.max, top_db=None)          # (1, T)
         x = np.concatenate([mfcc, rms_db], axis=0)                 #  (14, T)
 
-    # z-normalisering per feature inom videon
-        x = (x - x.mean(axis=1, keepdims=True)) / (x.std(axis=1, keepdims=True) + 1e-8)
+    
+       
 
 
     # medelpoolning till fast längd L
@@ -70,6 +70,8 @@ def build_input() -> np.ndarray:
                   for a, b in zip(edges[:-1], edges[1:])], axis=1)
 
         x = np.concatenate([x, sound_features, text_features], axis=0)  # (14+527+N_text, L)
+        # z-normalisering per feature inom videon
+        x = (x - x.mean(axis=1, keepdims=True)) / (x.std(axis=1, keepdims=True) + 1e-8)
         xs.append(x)
         
     return np.array(xs)
