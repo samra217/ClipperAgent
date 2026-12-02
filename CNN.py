@@ -49,10 +49,12 @@ def train(idx):
 
 
 scores = {"slump": [], "prior": [], "CNN": []}
+oof = np.zeros_like(Y)   # prediktion för varje video från modellen där den var testvideo
 for tr, te in KFold(5,shuffle=True, random_state=0).split(X):
     model = train(tr)
     with torch.no_grad():
         pred = model(Xt[te]).cpu().numpy()
+    oof[te] = pred
     scores["CNN"].append(ndcg_score(Y[te],pred,k=10))
     scores["prior"].append(ndcg_score(Y[te], np.tile(Y[tr].mean(0),(len(te),1)),k=10))
     scores["slump"].append(ndcg_score(Y[te], np.random.rand(len(te),100),k=10))
@@ -61,6 +63,7 @@ for tr, te in KFold(5,shuffle=True, random_state=0).split(X):
 for name, s in scores.items():
     print(f"{name:6s} NDCG@10 = {np.mean(s):.3f} +- {np.std(s):.3f}")
 
+np.save("pred.npy", oof)
 torch.save(train(np.arange(len(X))).state_dict(), "cnn.pt")
 
     
